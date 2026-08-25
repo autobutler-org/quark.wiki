@@ -1,14 +1,14 @@
-# Matches autobutler-org/quark's config, with two wiki-specific relaxations:
-#   MD013 tables/code_blocks — table rows and command examples can't be wrapped
-#   MD041 — GitHub renders the page title from the filename, so no H1 is required
-default: true
-MD007:
-  indent: 2
+# Wiki-specific deltas ONLY. Everything else is inherited from the source of
+# truth in the main repo:
+#   https://github.com/autobutler-org/quark/blob/main/.markdownlint.yaml
+#
+# `make check` fetches that file to .markdownlint.base.yaml (gitignored) before
+# linting, so the shared rules can never drift out of sync with the codebase.
+extends: .markdownlint.base.yaml
+
+# Table rows and shell examples can't be wrapped, and the wiki has more of both
+# than the repo does.
 MD013:
   line_length: 120
   tables: false
   code_blocks: false
-MD024:
-  siblings_only: true
-MD033: false
-MD041: false

@@ -1,6 +1,11 @@
 .DEFAULT_GOAL := help
 MD_FILES := $(shell find . -name '*.md' -not -path './.git/*')
 
+# Shared lint rules live in the main repo. We fetch rather than copy so there is
+# exactly one source of truth and nothing to drift.
+LINT_BASE_URL := https://raw.githubusercontent.com/autobutler-org/quark/main/.markdownlint.yaml
+LINT_BASE := .markdownlint.base.yaml
+
 .PHONY: help
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_/-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -9,12 +14,17 @@ help: ## Show this help
 .PHONY: check
 check: check/lint check/links ## Run all checks
 
+.PHONY: lint/base
+lint/base: ## Fetch the shared markdownlint rules from autobutler-org/quark
+	@curl -fsSL -o $(LINT_BASE) $(LINT_BASE_URL) \
+		|| { echo "Could not fetch $(LINT_BASE_URL)"; exit 1; }
+
 .PHONY: check/lint
-check/lint: ## Lint every markdown page
+check/lint: lint/base ## Lint every markdown page
 	npx --yes markdownlint-cli $(MD_FILES)
 
 .PHONY: fix
-fix: ## Auto-fix what markdownlint can fix
+fix: lint/base ## Auto-fix what markdownlint can fix
 	npx --yes markdownlint-cli --fix $(MD_FILES)
 
 .PHONY: check/links

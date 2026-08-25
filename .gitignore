@@ -1,2 +1,4 @@
 bundle.txt
 node_modules/
+# Fetched from autobutler-org/quark at lint time - never commit it.
+.markdownlint.base.yaml
