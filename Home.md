@@ -8,6 +8,15 @@ worth keeping around and easy to find.
 If you want to be a tester (and are not an employee of our company), [use this link](https://testflight.apple.com/join/pPjNNtXQ)
 to enter our beta through [TestFlight](https://developer.apple.com/testflight/).
 
+## Architecture
+
+Design decisions about how the system is built — the shape we're aiming at and why, kept
+separate from the research write-ups below.
+
+- [Worker Queues](Architecture/Worker-Queues.md) — moving mutations off the HTTP handler and onto
+  an ordered task queue: mutable vs. immutable split, the two-layer channel pattern, why 202 is
+  the contract, and what the front end does with it
+
 ## Spikes
 
 Findings from research/design tickets — the "we looked into X, here's what we found" write-ups,
