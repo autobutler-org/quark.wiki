@@ -3,6 +3,11 @@
 Reference material that doesn't belong in code comments or the issue tracker's noise, but is
 worth keeping around and easy to find.
 
+## Testers
+
+If you want to be a tester (and are not an employee of our company), [use this link](https://testflight.apple.com/join/pPjNNtXQ)
+to enter our beta through [TestFlight](https://developer.apple.com/testflight/).
+
 ## Spikes
 
 Findings from research/design tickets — the "we looked into X, here's what we found" write-ups,
