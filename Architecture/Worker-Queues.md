@@ -89,8 +89,10 @@ Go concurrency fundamentals — Rob Pike:
 Worker-queue write-ups:
 
 - [Worker queues in Go](https://nesv.ca/posts/worker-queues-in-go/) — the TL;DR of the whole idea
-- [Handling 1 million requests per minute with Go](http://marcio.io/2015/07/handling-1-million-requests-per-minute-with-golang/)
-  — the two-layer channel (dispatcher + worker pool) pattern
+- [Handling 1 million requests per minute with Go][marcio] — the two-layer channel
+  (dispatcher + worker pool) pattern
+
+[marcio]: http://marcio.io/2015/07/handling-1-million-requests-per-minute-with-golang/
 
 ## Status
 

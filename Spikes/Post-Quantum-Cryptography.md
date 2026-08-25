@@ -7,7 +7,7 @@ today and decrypts it once a sufficiently powerful quantum computer exists.
 ## Current posture (as assessed)
 
 | Component | Algorithm | PQ-safe? | Action |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Vault at rest | AES-256-GCM | Yes | None |
 | Password KDF | Argon2id | Yes | None |
 | WebAuthn signing (once implemented) | ECDSA (default) → **ML-DSA recommended** | No → Yes | Require ML-DSA, don't accept ECDSA |

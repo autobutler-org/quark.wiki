@@ -14,7 +14,7 @@ picking a beefier board.
 ## Recommendation: ODROID-C4 (2GB) + 8GB eMMC module
 
 | | |
-|---|---|
+| --- | --- |
 | Board | ODROID-C4 2GB — $50 |
 | Boot storage | 8GB eMMC module — $27 |
 | **Total** | **~$77/unit** |

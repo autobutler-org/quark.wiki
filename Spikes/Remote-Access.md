@@ -55,7 +55,7 @@ The VPN server is the power-user path layered on top.
 ## Comparing the options (#864)
 
 | Approach | CGNAT? | Zero-config? | 3rd-party account? | Infra cost | Self-hostable? |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | Cloud relay (Firewalla model) | ✅ | ✅ | No | Low (one relay) | ✅ |
 | Tailscale tsnet + Headscale | ✅ (DERP fallback) | ❌ needs a coordination server | No (self-hosted Headscale) | Medium (VPS) | ✅ |
 | Plain WireGuard | ❌ | ❌ | No | None | ✅ |

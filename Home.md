@@ -5,8 +5,9 @@ worth keeping around and easy to find.
 
 ## Testers
 
-If you want to be a tester (and are not an employee of our company), [use this link](https://testflight.apple.com/join/pPjNNtXQ)
-to enter our beta through [TestFlight](https://developer.apple.com/testflight/).
+If you want to be a tester (and are not an employee of our company),
+[use this link](https://testflight.apple.com/join/pPjNNtXQ) to enter our beta through
+[TestFlight](https://developer.apple.com/testflight/).
 
 ## Architecture
 
