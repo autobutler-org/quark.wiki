@@ -66,48 +66,63 @@ Plain WireGuard and Cloudflare Tunnel were both ruled out early: the first doesn
 the second means all traffic transits Cloudflare's edge, which conflicts with the
 no-data-leaves-the-house premise.
 
-## Where the recommendation landed — and where it's still split
+## Where the recommendation landed — resolved, confirmed against the codebase
 
-Two different final recommendations came out of #866, and they disagree on sequencing:
+Two different final recommendations came out of #866, and they disagreed on sequencing:
 
 **Recommendation A — Tailscale tsnet + self-hosted Headscale, ship first.**
 Embed `tsnet` (Tailscale as a Go library, no separate daemon) directly in the AutoButler binary.
 Run our own Headscale coordination server so users never see a Tailscale account or an auth key.
-DERP relay (Tailscale's, initially) handles CGNAT transparently. This is the path that actually
-shipped — see **Implementation status** below.
+DERP relay (Tailscale's, initially) handles CGNAT transparently.
 
 **Recommendation B — lightweight custom relay first, Tailscale later.**
-Build a small WebSocket relay (control-plane only — commands and status, not bulk file transfer),
-mirroring Firewalla's cloud-relay layer more directly. Treat Tailscale/tsnet as a **Phase 2**
-data-plane upgrade for large file transfers, since standing up Headscale + provisioning is more
-infrastructure than a stateless relay needs for an MVP.
+Build a small WebSocket relay (control-plane only), mirroring Firewalla's cloud-relay layer more
+directly, and treat Tailscale/tsnet as a Phase 2 data-plane upgrade.
 
-The tension: A gets NAT traversal, encryption, and revocation for free from a proven stack, at
-the cost of running Headscale from day one. B ships a much smaller MVP but means building and
-securing a custom relay protocol ourselves, then still doing the tsnet work later anyway. This
-was never explicitly reconciled in the tracked history — A is what got built (see below), but B's
-argument for a lighter MVP wasn't refuted, just not chosen first.
+**Confirmed: A is what shipped, and it's the only one that did.** Checked directly against the
+codebase (2026-08-25) — `go.mod` depends on `tailscale.com v1.102.2` directly (not indirect), and
+`pkg/util/remoteutil/remoteutil.go` wraps `tsnet.Server` exactly per Recommendation A. There's no
+custom relay anywhere in the tree. B was superseded, not left open — this page previously said the
+tension was unreconciled; it wasn't, the commit history just didn't say so explicitly on the
+issue thread.
 
-## Implementation status (as of #931)
+## Implementation status — confirmed against the codebase (2026-08-25)
 
-Recommendation A shipped. Real code: `pkg/util/remoteutil/remoteutil.go`, configured via the
-`AUTOBUTLER_HEADSCALE_URL` env var (production default was an AutoButler-operated Headscale
-instance at `http://165.227.215.101:8080` — needs TLS before general release).
+`pkg/util/remoteutil/remoteutil.go` is real and in production shape, not a prototype:
 
-Three connectivity scenarios need to keep working, and only the first is fully validated:
+- `Start(authKey)` boots a `tsnet.Server` with `Hostname: "quark"`, persists its state under
+  `/var/lib/quark/tsnet` (falls back to `~/.config/quark/tsnet` off Linux), and is controlled by
+  the `QUARK_HEADSCALE_URL` env var — **default is already `https://network.quark.org`, already
+  HTTPS.** (The env var and default host were renamed from `AUTOBUTLER_HEADSCALE_URL` /
+  `network.autobutler.org` at some point — `autobutler.org`'s own Terms of Service still
+  references `network.autobutler.org`; worth a look at whether that's stale copy or a second, still
+  -live domain.) The code itself warns loudly at startup if it's ever pointed at a plain-`http://`
+  control URL.
+- `Stop()` / `IsRunning()` / `RemoteURL()` are implemented and already wired to a real settings
+  API: `GET/POST/DELETE /settings/remote-access` (`internal/server/api/v0/settings/remote_access.go`).
+  POST takes a Tailscale auth key, starts the tsnet node, starts an HTTP reverse proxy
+  (`StartProxy`) on the tailnet listener forwarding to the local server, and persists the enabled
+  state via `settingsutil.SetRemoteAccess`. DELETE tears it down. This is a full, working
+  device-side on/off switch today — see quark#1582, which is about a *client-app* quick-toggle UI
+  for this, not new backend plumbing.
+- `RemoteURL()` returns `http://<tailscale-ip>:80` (the tsnet-internal listener), proxying to
+  whatever the local server is actually serving — `StartProxy` takes a `localTLS` flag
+  (`serverutil.ServingTLS()`) and skips cert verification on that hop with a code comment
+  explaining why: it's a loopback connection to the same process presenting its own self-signed
+  cert, there's no third party to authenticate. See `Spikes/Encrypt-Data-In-Motion.md` — this
+  confirms Option B (Gin-native TLS) from that spike was the one actually built.
 
-1. **AutoButler's own Headscale network** (the default, zero-config path) — implemented, TLS on
-   the control server still outstanding.
-2. **User's existing Tailscale account** ("bring your own tailnet") — `tsnet` should be able to
-   point `ControlURL` at `https://controlplane.tailscale.com` instead of our Headscale, but this
-   needs explicit end-to-end validation: does a system Tailscale daemon already running on the
-   same box conflict with our in-process `tsnet` node (it's userspace WireGuard, so in theory no),
-   and does the UI correctly surface the resulting `100.x.x.x` / `*.ts.net` address.
-3. **Direct socket / NAT hole-punch, no VPN at all** — not implemented, filed as spike-only.
-   Options considered: `libp2p` (heavy dependency), a custom TURN-style relay (same shape as
-   Firewalla's cloud relay, without a coordination server), or deferring entirely since `tsnet`
-   already solves NAT traversal via DERP. Recommendation was to assess real user demand before
-   building this.
+Three connectivity scenarios need to keep working (per #931):
+
+1. **AutoButler's own Headscale network** (the default, zero-config path) — implemented, and the
+   TLS gap on the control server that #931 flagged as blocking appears closed (`network.quark.org`
+   is the HTTPS default now).
+2. **User's existing Tailscale account** ("bring your own tailnet") — code-level, this should work
+   by setting `QUARK_HEADSCALE_URL=https://controlplane.tailscale.com`, but end-to-end validation
+   (conflict with a system Tailscale daemon already running on the same box, correct surfacing of
+   the resulting `100.x.x.x`/`*.ts.net` address in the UI) wasn't confirmed as tested.
+3. **Direct socket / NAT hole-punch, no VPN at all** — not implemented, spike-only. Recommendation
+   was to assess real user demand before building this.
 
 ## Mobile embedding (#968)
 
@@ -154,8 +169,17 @@ did nothing," not a design to imitate.
 
 ## Open threads
 
-- Reconcile Recommendation A vs. B above, or explicitly close B out as superseded.
-- TLS on the Headscale control server (blocking general release per #931).
 - Validate scenario 2 (bring-your-own Tailscale) end-to-end.
 - Decide whether scenario 3 (VPN-free hole-punch) is worth building at all.
 - `gomobile bind` mobile embedding (#968) — not started.
+- **quark#1582** — a fast, prominent on/off toggle for remote access *in the mobile/desktop
+  apps*. The backend API already supports this (`/settings/remote-access`, see above) — the gap
+  is a client-side UI that's reachable in a tap or two, for when a VPN-hostile network (airplane
+  WiFi, some corporate/school networks) makes the tunnel actively harmful rather than just slow.
+  Note this existing API is a whole-device switch (turns tsnet off on the butler itself); once
+  #968 lands a client-embedded tunnel, there may also be a need for a purely local, per-device
+  "don't route through the tunnel right now" toggle that doesn't touch the butler's own tsnet
+  state at all — worth deciding whether #1582 means one, the other, or both.
+- Confirm whether `network.autobutler.org` (referenced in autobutler.org's Terms of Service) and
+  `network.quark.org` (the code's actual default) are the same infrastructure under two names, or
+  one of them is stale.

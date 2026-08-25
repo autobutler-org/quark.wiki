@@ -24,19 +24,19 @@ work from `Spikes/Remote-Access.md`.
 - **Web client** hits the browser's normal cert-trust UI: a self-signed cert triggers a one-time
   warning. Judged acceptable — approve once, then it's silent on later visits.
 
-## Where TLS termination happens — two options, no strong pick made
+## Where TLS termination happens — confirmed: Option B shipped
 
 **Option A — nginx reverse proxy in front of Gin.** nginx generates and rotates a self-signed
-cert on first run; Gin stays HTTP-only internally. Clean separation of concerns, but it's an
-extra process to manage.
+cert on first run; Gin stays HTTP-only internally. Not what was built.
 
 **Option B — Gin terminates TLS directly**, via `router.RunTLS()`. The server generates its own
-self-signed cert on startup if none exists and rotates it on a schedule. Fewer moving parts, one
-fewer process.
-
-No decision was recorded between A and B — left for implementation time. Option B (fewer moving
-parts) followed the general shape of decisions elsewhere in the project, but that's an inference,
-not a stated conclusion here.
+self-signed cert on startup if none exists. **This is what shipped**, confirmed against the
+codebase (2026-08-25): `pkg/util/tlsutil/` handles the self-signed cert on the backend,
+`serverutil.ServingTLS()` is a runtime flag the rest of the server checks, and the Flutter side
+has matching local-trust handling (`lib/services/local_trust.dart`,
+`lib/services/local_trust_overrides_io.dart`) for accepting that self-signed cert per the
+native-vs-web split described above. `pkg/util/remoteutil/remoteutil.go`'s tsnet proxy also reads
+`ServingTLS()` to decide whether to speak HTTPS or HTTP to the local server on the loopback hop.
 
 ## Tailnet traffic is a separate case
 
@@ -45,8 +45,8 @@ encrypts it at the network layer. TLS on top of that is optional defense-in-dept
 to close the threat model this ticket describes — that threat model is specifically local-network
 traffic that never touches the tailnet.
 
-## Open
+## Status
 
-No implementation ticket was filed to actually build A or B — this issue is closed as the design
-discussion, not the shipped feature. Worth checking whether local TLS actually exists in the
-current codebase before assuming this is done.
+Shipped, confirmed above — no longer an open design question. No implementation ticket was
+tracked for it separately from #790 itself; the work landed without an explicit follow-up ticket
+reference, which is why this page originally flagged it as unconfirmed.
