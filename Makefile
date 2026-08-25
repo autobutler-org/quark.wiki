@@ -16,8 +16,12 @@ check: check/lint check/links ## Run all checks
 
 .PHONY: lint/base
 lint/base: ## Fetch the shared markdownlint rules from autobutler-org/quark
-	@curl -fsSL -o $(LINT_BASE) $(LINT_BASE_URL) \
-		|| { echo "Could not fetch $(LINT_BASE_URL)"; exit 1; }
+	@if [ -f $(LINT_BASE) ]; then \
+		echo "Using existing $(LINT_BASE) (CI supplies its own checkout)."; \
+	else \
+		curl -fsSL -o $(LINT_BASE) $(LINT_BASE_URL) \
+			|| { echo "Could not fetch $(LINT_BASE_URL)"; exit 1; }; \
+	fi
 
 .PHONY: check/lint
 check/lint: lint/base ## Lint every markdown page
